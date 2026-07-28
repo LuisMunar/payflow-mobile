@@ -15,7 +15,9 @@ import checkoutReducer, {
   setCardSummary,
   setCustomer,
 } from '../features/checkout/checkoutSlice';
-import productsReducer from '../features/products/productsSlice';
+import productsReducer, {
+  fetchProducts,
+} from '../features/products/productsSlice';
 
 const cartPersistenceMiddleware = createListenerMiddleware();
 const checkoutPersistenceMiddleware = createListenerMiddleware();
@@ -40,6 +42,7 @@ cartPersistenceMiddleware.startListening({
     addProduct,
     clearCart,
     decrementProduct,
+    fetchProducts.fulfilled,
     removeProduct,
     setProductQuantity,
   ),

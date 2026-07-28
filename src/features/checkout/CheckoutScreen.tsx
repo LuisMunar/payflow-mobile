@@ -14,7 +14,9 @@ import { formatMoney } from '../../shared/utils/formatMoney';
 import {
   selectCartCurrency,
   selectCartItemCount,
+  selectCartSubtotalInCents,
   selectCartTotalInCents,
+  selectCartVatInCents,
   selectHasCartItems,
 } from '../cart/cartSelectors';
 import { CardPaymentSheet } from './CardPaymentSheet';
@@ -26,6 +28,8 @@ export function CheckoutScreen({ navigation }: CheckoutScreenProps) {
   const dispatch = useAppDispatch();
   const hasItems = useAppSelector(selectHasCartItems);
   const itemCount = useAppSelector(selectCartItemCount);
+  const subtotalInCents = useAppSelector(selectCartSubtotalInCents);
+  const vatInCents = useAppSelector(selectCartVatInCents);
   const totalInCents = useAppSelector(selectCartTotalInCents);
   const currency = useAppSelector(selectCartCurrency);
   const customerName = useAppSelector(state => state.checkout.customerName);
@@ -83,6 +87,18 @@ export function CheckoutScreen({ navigation }: CheckoutScreenProps) {
         <View style={styles.summaryRow}>
           <Text style={styles.summaryLabel}>Items</Text>
           <Text style={styles.summaryValue}>{itemCount}</Text>
+        </View>
+        <View style={styles.summaryRow}>
+          <Text style={styles.summaryLabel}>Subtotal</Text>
+          <Text style={styles.summaryValue}>
+            {formatMoney(subtotalInCents, currency)}
+          </Text>
+        </View>
+        <View style={styles.summaryRow}>
+          <Text style={styles.summaryLabel}>VAT (19%)</Text>
+          <Text style={styles.summaryValue}>
+            {formatMoney(vatInCents, currency)}
+          </Text>
         </View>
         <View style={styles.summaryRow}>
           <Text style={styles.totalLabel}>Total</Text>

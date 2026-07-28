@@ -101,6 +101,18 @@ describe('ProductListScreen', () => {
       tree.root.findByProps({ accessibilityLabel: 'View cart' }).props.onPress();
     });
     expect(navigation.navigate).toHaveBeenCalledWith('Cart');
+
+    const list = tree.root.findByType(FlatList);
+    const productCard = render(
+      list.props.renderItem({ item: mockState.products.items[0] }),
+    );
+
+    ReactTestRenderer.act(() => {
+      productCard.root
+        .findByProps({ accessibilityLabel: 'Add Test product to cart' })
+        .props.onPress();
+    });
+    expect(mockDispatch).toHaveBeenCalledTimes(1);
   });
 
   it('renders loading and empty catalog states', () => {

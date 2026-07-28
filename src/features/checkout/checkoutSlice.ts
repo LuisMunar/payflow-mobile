@@ -83,6 +83,11 @@ const checkoutSlice = createSlice({
       state.paymentStatus = 'failed';
       state.step = 'result';
     },
+    setPricingMismatch(state, action: PayloadAction<string>) {
+      state.paymentError = action.payload;
+      state.paymentStatus = 'failed';
+      state.step = 'summary';
+    },
     resetCheckout() {
       return { ...initialCheckoutState, restored: true };
     },
@@ -110,6 +115,7 @@ export const {
   setPaymentError,
   setPaymentProcessing,
   setPaymentResult,
+  setPricingMismatch,
 } = checkoutSlice.actions;
 
 export const checkoutStorage = {

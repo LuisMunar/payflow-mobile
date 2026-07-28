@@ -16,6 +16,11 @@ export type CreateTransactionRequest = {
     productId: string;
     quantity: number;
   }>;
+  pricingExpectation: {
+    subtotalInCents: number;
+    vatInCents: number;
+    amountInCents: number;
+  };
 };
 
 export type CardPaymentRequest = {
@@ -33,6 +38,9 @@ export type Transaction = {
   id?: string;
   reference: string;
   status: 'PENDING' | 'APPROVED' | 'DECLINED' | 'ERROR' | string;
+  subtotalInCents?: number;
+  vatInCents?: number;
+  vatRateInBasisPoints?: number;
   amountInCents: number;
   currency: string;
   customerName: string;
@@ -46,6 +54,8 @@ export type Transaction = {
     productId: string;
     quantity: number;
     unitPriceInCents: number;
+    subtotalInCents?: number;
+    vatInCents?: number;
     totalInCents: number;
   }>;
 };

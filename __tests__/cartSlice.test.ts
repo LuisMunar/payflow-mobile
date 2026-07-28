@@ -10,6 +10,7 @@ import cartReducer, {
 } from '../src/features/cart/cartSlice';
 import type { Product } from '../src/shared/types/api';
 import { secureStorage } from '../src/shared/storage/secureStorage';
+import { fetchProducts } from '../src/features/products/productsSlice';
 
 const product: Product = {
   id: 'product-1',
@@ -122,6 +123,46 @@ describe('cartSlice', () => {
     );
 
     expect(restored.restored).toBe(true);
+  });
+
+  it('synchronizes cart products with the refreshed catalog', () => {
+    const updatedProduct = {
+      ...product,
+      priceInCents: 130000,
+      stock: 1,
+    };
+    const withItems = {
+      items: [
+        { product, quantity: 2 },
+        {
+          product: { ...product, id: 'removed-product' },
+          quantity: 1,
+        },
+      ],
+      restored: true,
+    };
+    const synchronized = cartReducer(
+      withItems,
+      fetchProducts.fulfilled([updatedProduct], 'request-id', undefined),
+    );
+
+    expect(synchronized.items).toEqual([
+      { product: updatedProduct, quantity: 1 },
+    ]);
+  });
+
+  it('removes out-of-stock products after a catalog refresh', () => {
+    const withItem = cartReducer(initialCartState, addProduct(product));
+    const synchronized = cartReducer(
+      withItem,
+      fetchProducts.fulfilled(
+        [{ ...product, stock: 0, available: false }],
+        'request-id',
+        undefined,
+      ),
+    );
+
+    expect(synchronized.items).toEqual([]);
   });
 
   it('persists and removes cart storage safely', async () => {

@@ -6,6 +6,7 @@ import {
   setCustomer,
 } from '../src/features/checkout/checkoutSlice';
 import type { Product } from '../src/shared/types/api';
+import { fetchProducts } from '../src/features/products/productsSlice';
 
 const product: Product = {
   id: 'product-1',
@@ -60,5 +61,22 @@ describe('store', () => {
         customerName: 'Luis Munar',
       }),
     );
+  });
+
+  it('persists catalog price updates applied to the cart', async () => {
+    store.dispatch(addProduct(product));
+    jest.mocked(cartStorage.persist).mockClear();
+    const updatedProduct = { ...product, priceInCents: 130000 };
+
+    store.dispatch(
+      fetchProducts.fulfilled([updatedProduct], 'request-id', undefined),
+    );
+    await new Promise<void>(resolve => {
+      setTimeout(resolve, 0);
+    });
+
+    expect(cartStorage.persist).toHaveBeenCalledWith([
+      { product: updatedProduct, quantity: 1 },
+    ]);
   });
 });

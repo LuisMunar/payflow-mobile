@@ -10,6 +10,7 @@ import checkoutReducer, {
   setPaymentError,
   setPaymentProcessing,
   setPaymentResult,
+  setPricingMismatch,
 } from '../src/features/checkout/checkoutSlice';
 import { secureStorage } from '../src/shared/storage/secureStorage';
 
@@ -119,6 +120,21 @@ describe('checkoutSlice', () => {
     expect(failed.paymentStatus).toBe('failed');
     expect(failed.paymentError).toBe('Network error');
     expect(failed.step).toBe('result');
+  });
+
+  it('keeps the payment summary open after a pricing mismatch', () => {
+    const state = checkoutReducer(
+      {
+        ...initialCheckoutState,
+        step: 'processing',
+        paymentStatus: 'processing',
+      },
+      setPricingMismatch('The cart price changed.'),
+    );
+
+    expect(state.paymentError).toBe('The cart price changed.');
+    expect(state.paymentStatus).toBe('failed');
+    expect(state.step).toBe('summary');
   });
 
   it('restores safe checkout draft data', () => {
