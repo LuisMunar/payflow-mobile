@@ -4,6 +4,7 @@ export class ApiError extends Error {
   constructor(
     message: string,
     public readonly status?: number,
+    public readonly data?: unknown,
   ) {
     super(message);
   }
@@ -28,9 +29,15 @@ export async function apiRequest<T>(
   });
 
   if (!response.ok) {
+    const errorData =
+      typeof response.json === 'function'
+        ? await response.json().catch(() => undefined)
+        : undefined;
+
     throw new ApiError(
       'The backend returned an unexpected response.',
       response.status,
+      errorData,
     );
   }
 

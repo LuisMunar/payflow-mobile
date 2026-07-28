@@ -64,6 +64,20 @@ export function PaymentResultScreen({ navigation }: PaymentResultScreenProps) {
         <View style={styles.summary}>
           <SummaryRow label="Reference" value={paymentResult.reference} />
           <SummaryRow
+            label="Subtotal"
+            value={formatMoney(
+              paymentResult.subtotalInCents ?? paymentResult.amountInCents,
+              paymentResult.currency,
+            )}
+          />
+          <SummaryRow
+            label="VAT (19%)"
+            value={formatMoney(
+              paymentResult.vatInCents ?? 0,
+              paymentResult.currency,
+            )}
+          />
+          <SummaryRow
             label="Total"
             value={formatMoney(paymentResult.amountInCents, paymentResult.currency)}
             strong

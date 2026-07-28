@@ -30,7 +30,9 @@ import {
   selectCartItems,
   selectCartCurrency,
   selectCartItemCount,
+  selectCartSubtotalInCents,
   selectCartTotalInCents,
+  selectCartVatInCents,
 } from '../cart/cartSelectors';
 import { clearCart } from '../cart/cartSlice';
 import { fetchProducts } from '../products/productsSlice';
@@ -40,6 +42,7 @@ import {
   setPaymentError,
   setPaymentProcessing,
   setPaymentResult,
+  setPricingMismatch,
   type CardSummary,
 } from './checkoutSlice';
 
@@ -67,6 +70,8 @@ export function CardPaymentSheet({
   const dispatch = useAppDispatch();
   const items = useAppSelector(selectCartItems);
   const itemCount = useAppSelector(selectCartItemCount);
+  const subtotalInCents = useAppSelector(selectCartSubtotalInCents);
+  const vatInCents = useAppSelector(selectCartVatInCents);
   const totalInCents = useAppSelector(selectCartTotalInCents);
   const currency = useAppSelector(selectCartCurrency);
   const cardSummary = useAppSelector(state => state.checkout.cardSummary);
@@ -119,6 +124,11 @@ export function CardPaymentSheet({
           productId: item.product.id,
           quantity: item.quantity,
         })),
+        pricingExpectation: {
+          subtotalInCents,
+          vatInCents,
+          amountInCents: totalInCents,
+        },
       });
 
       if (!transaction.id) {
@@ -147,10 +157,17 @@ export function CardPaymentSheet({
       onClose();
       onPaymentFinished();
     } catch (error) {
+      const isPricingMismatch = isPricingMismatchError(error);
       const message = getPaymentErrorMessage(error);
 
+      if (isPricingMismatch) {
+        dispatch(fetchProducts());
+        dispatch(setPricingMismatch(message));
+      } else {
+        dispatch(setPaymentError(message));
+      }
+
       setLocalPaymentError(message);
-      dispatch(setPaymentError(message));
     }
   };
 
@@ -189,7 +206,9 @@ export function CardPaymentSheet({
               itemCount={itemCount}
               paymentError={paymentError}
               paymentStatus={paymentStatus}
+              subtotalInCents={subtotalInCents}
               totalInCents={totalInCents}
+              vatInCents={vatInCents}
               onConfirmPayment={handleConfirmPayment}
             />
           ) : (
@@ -332,7 +351,9 @@ type PaymentSummaryProps = {
   onConfirmPayment: () => void;
   paymentError: string | null;
   paymentStatus: string;
+  subtotalInCents: number;
   totalInCents: number;
+  vatInCents: number;
 };
 
 function PaymentSummary({
@@ -342,7 +363,9 @@ function PaymentSummary({
   onConfirmPayment,
   paymentError,
   paymentStatus,
+  subtotalInCents,
   totalInCents,
+  vatInCents,
 }: PaymentSummaryProps) {
   const isProcessing = paymentStatus === 'processing';
 
@@ -355,6 +378,14 @@ function PaymentSummary({
 
       <View style={styles.summaryBox}>
         <SummaryRow label="Items" value={String(itemCount)} />
+        <SummaryRow
+          label="Subtotal"
+          value={formatMoney(subtotalInCents, currency)}
+        />
+        <SummaryRow
+          label="VAT (19%)"
+          value={formatMoney(vatInCents, currency)}
+        />
         <SummaryRow label="Total" value={formatMoney(totalInCents, currency)} strong />
         <SummaryRow label="Card" value={formatBrand(cardSummary.brand)} />
         <SummaryRow label="Last four" value={`**** ${cardSummary.lastFour}`} />
@@ -412,6 +443,10 @@ function formatBrand(brand: CardSummary['brand']) {
 }
 
 function getPaymentErrorMessage(error: unknown) {
+  if (isPricingMismatchError(error)) {
+    return 'The cart price changed. Review the updated total before paying.';
+  }
+
   if (error instanceof ApiError && error.status) {
     return `Payment could not be processed. Backend status: ${error.status}.`;
   }
@@ -421,6 +456,16 @@ function getPaymentErrorMessage(error: unknown) {
   }
 
   return 'Payment could not be processed.';
+}
+
+function isPricingMismatchError(error: unknown): boolean {
+  if (!(error instanceof ApiError) || error.status !== 409) {
+    return false;
+  }
+
+  const data = error.data as { code?: unknown } | undefined;
+
+  return data?.code === 'PRICING_MISMATCH';
 }
 
 const styles = StyleSheet.create({

@@ -43,6 +43,35 @@ describe('api client', () => {
     );
   });
 
+  it('preserves structured backend error details', async () => {
+    const errorData = { code: 'PRICING_MISMATCH' };
+    fetchMock.mockResolvedValue({
+      ok: false,
+      status: 409,
+      json: () => Promise.resolve(errorData),
+    });
+
+    await expect(apiRequest('/transactions')).rejects.toEqual(
+      new ApiError(
+        'The backend returned an unexpected response.',
+        409,
+        errorData,
+      ),
+    );
+  });
+
+  it('handles malformed backend error responses', async () => {
+    fetchMock.mockResolvedValue({
+      ok: false,
+      status: 502,
+      json: () => Promise.reject(new Error('Invalid JSON')),
+    });
+
+    await expect(apiRequest('/transactions')).rejects.toEqual(
+      new ApiError('The backend returned an unexpected response.', 502),
+    );
+  });
+
   it('exposes product endpoints', async () => {
     fetchMock.mockResolvedValue({
       ok: true,
@@ -74,6 +103,11 @@ describe('api client', () => {
       customerEmail: 'luis@example.com',
       customerName: 'Luis Munar',
       items: [{ productId: 'product-1', quantity: 2 }],
+      pricingExpectation: {
+        subtotalInCents: 200000,
+        vatInCents: 38000,
+        amountInCents: 238000,
+      },
     });
     await paymentsApi.processCardPayment('transaction-1', {
       card: {

@@ -20,7 +20,9 @@ import {
   selectCartCurrency,
   selectCartItemCount,
   selectCartItems,
+  selectCartSubtotalInCents,
   selectCartTotalInCents,
+  selectCartVatInCents,
 } from './cartSelectors';
 
 type CartScreenProps = NativeStackScreenProps<RootStackParamList, 'Cart'>;
@@ -29,6 +31,8 @@ export function CartScreen({ navigation }: CartScreenProps) {
   const dispatch = useAppDispatch();
   const items = useAppSelector(selectCartItems);
   const itemCount = useAppSelector(selectCartItemCount);
+  const subtotalInCents = useAppSelector(selectCartSubtotalInCents);
+  const vatInCents = useAppSelector(selectCartVatInCents);
   const totalInCents = useAppSelector(selectCartTotalInCents);
   const currency = useAppSelector(selectCartCurrency);
 
@@ -70,6 +74,18 @@ export function CartScreen({ navigation }: CartScreenProps) {
         <View style={styles.summaryRow}>
           <Text style={styles.summaryLabel}>Items</Text>
           <Text style={styles.summaryValue}>{itemCount}</Text>
+        </View>
+        <View style={styles.summaryRow}>
+          <Text style={styles.summaryLabel}>Subtotal</Text>
+          <Text style={styles.summaryValue}>
+            {formatMoney(subtotalInCents, currency)}
+          </Text>
+        </View>
+        <View style={styles.summaryRow}>
+          <Text style={styles.summaryLabel}>VAT (19%)</Text>
+          <Text style={styles.summaryValue}>
+            {formatMoney(vatInCents, currency)}
+          </Text>
         </View>
         <View style={styles.summaryRow}>
           <Text style={styles.totalLabel}>Total</Text>

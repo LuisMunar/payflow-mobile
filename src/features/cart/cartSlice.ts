@@ -2,6 +2,7 @@ import { createAsyncThunk, createSlice, type PayloadAction } from '@reduxjs/tool
 
 import type { Product } from '../../shared/types/api';
 import { secureStorage } from '../../shared/storage/secureStorage';
+import { fetchProducts } from '../products/productsSlice';
 
 export type CartItem = {
   product: Product;
@@ -93,6 +94,26 @@ const cartSlice = createSlice({
       })
       .addCase(loadCart.rejected, state => {
         state.restored = true;
+      })
+      .addCase(fetchProducts.fulfilled, (state, action) => {
+        const productsById = new Map(
+          action.payload.map(product => [product.id, product]),
+        );
+
+        state.items = state.items.flatMap(item => {
+          const product = productsById.get(item.product.id);
+
+          if (!product || product.stock <= 0) {
+            return [];
+          }
+
+          return [
+            {
+              product,
+              quantity: Math.min(item.quantity, product.stock),
+            },
+          ];
+        });
       });
   },
 });

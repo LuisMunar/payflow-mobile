@@ -384,6 +384,11 @@ describe('CardPaymentSheet', () => {
       customerEmail: 'luis@example.com',
       customerName: 'Luis Munar',
       items: [{ productId: 'product-1', quantity: 2 }],
+      pricingExpectation: {
+        subtotalInCents: 240000,
+        vatInCents: 45600,
+        amountInCents: 285600,
+      },
     });
     expect(paymentsApi.processCardPayment).toHaveBeenCalledWith('transaction-1', {
       card: {
@@ -491,6 +496,53 @@ describe('CardPaymentSheet', () => {
     });
     expect(onClose).not.toHaveBeenCalled();
     expect(onPaymentFinished).not.toHaveBeenCalled();
+  });
+
+  it('refreshes products when backend pricing reconciliation fails', async () => {
+    jest.mocked(paymentsApi.createTransaction).mockRejectedValue(
+      new ApiError('Conflict', 409, {
+        code: 'PRICING_MISMATCH',
+        pricing: {
+          currency: 'COP',
+          subtotalInCents: 250000,
+          vatInCents: 47500,
+          amountInCents: 297500,
+        },
+      }),
+    );
+    mockState = {
+      ...baseState(),
+      checkout: {
+        ...baseState().checkout,
+        cardSummary: {
+          brand: 'visa',
+          cardHolder: 'Luis Munar',
+          lastFour: '4242',
+        },
+        step: 'summary',
+      },
+    };
+    const tree = render(
+      <CardPaymentSheet
+        visible
+        onClose={onClose}
+        onPaymentFinished={onPaymentFinished}
+      />,
+    );
+
+    await ReactTestRenderer.act(async () => {
+      await tree.root
+        .findByProps({ accessibilityLabel: 'Confirm payment' })
+        .props.onPress();
+    });
+
+    expect(mockDispatch).toHaveBeenCalledWith(expect.any(Function));
+    expect(mockDispatch).toHaveBeenCalledWith({
+      payload: 'The cart price changed. Review the updated total before paying.',
+      type: 'checkout/setPricingMismatch',
+    });
+    expect(paymentsApi.processCardPayment).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   it('shows an error when the backend response has no transaction id', async () => {
